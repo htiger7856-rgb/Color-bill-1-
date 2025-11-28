@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Billing App</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#6a5acd">
+<style>
+    body { font-family: Arial; background: #f0f3ff; margin: 20px; }
+    h1 { color: #6a5acd; }
+    .card { background: white; padding: 15px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 0 10px #ccc; }
+    input,button,select { padding: 10px; margin: 5px; border-radius: 5px; border: 1px solid #ccc; }
+    button { background:#6a5acd; color:white; border:none; cursor:pointer; }
+    table { width:100%; border-collapse: collapse; margin-top: 10px;}
+    th,td { border:1px solid #ddd; padding:10px; text-align:center; }
+    th { background:#6a5acd; color:white; }
+</style>
+</head>
+<body>
+
+<h1>My Business Billing App</h1>
+
+<div class="card">
+    <h2>Products</h2>
+    <input id="pName" placeholder="Product Name">
+    <input id="pRate" placeholder="Rate">
+    <button onclick="addProduct()">Add Product</button>
+    <br><br>
+    <input id="searchProduct" placeholder="Search Product" onkeyup="renderProducts()">
+    <table>
+        <thead>
+            <tr><th>Name</th><th>Rate</th><th>Edit</th><th>Delete</th></tr>
+        </thead>
+        <tbody id="productTable"></tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Invoice</h2>
+    <input id="invSearch" placeholder="Search Product" onkeyup="searchInvoiceProduct()">
+    <input id="invQty" type="number" placeholder="Qty">
+    <input id="invDisc" type="number" placeholder="Discount %">
+    <button onclick="addToInvoice()">Add to Invoice</button>
+
+    <table>
+        <thead>
+            <tr><th>Name</th><th>Rate</th><th>Qty</th><th>Total</th><th>Edit</th></tr>
+        </thead>
+        <tbody id="invoiceTable"></tbody>
+    </table>
+
+    <h3>Total Amount: <span id="grandTotal">0</span></h3>
+
+    <button onclick="clearInvoice()">Clear Bill</button>
+    <button onclick="exportPDF()">Export PDF</button>
+</div>
+
+<script>
+let products = [];
+let invoice = [];
+let selectedProduct = null;
+
+function addProduct(){
+    let name = pName.value;
+    let rate = Number(pRate.value);
+    if(!name || !rate) return;
+    products.push({name, rate});
+    pName.value = "";
+    pRate.value = "";
+    renderProducts();
+}
+
+function renderProducts(){
+    let s = searchProduct.value.toLowerCase();
+    productTable.innerHTML = "";
+    products.filter(p => p.name.toLowerCase().includes(s))
+    .forEach((p,i)=>{
+        productTable.innerHTML += `
+        <tr>
+            <td>${p.name}</td>
+            <td>${p.rate}</td>
+            <td><button onclick="editProduct(${i})">Edit</button></td>
+            <td><button onclick="deleteProduct(${i})">Delete</button></td>
+        </tr>`;
+    });
+}
+
+function deleteProduct(i){
+    products.splice(i,1);
+    renderProducts();
+}
+
+function editProduct(i){
+    let newRate = prompt("New Rate:", products[i].rate);
+    if(newRate){
+        products[i].rate = Number(newRate);
+        renderProducts();
+    }
+}
+
+function searchInvoiceProduct(){
+    let name = invSearch.value.toLowerCase();
+    selectedProduct = products.find(p=>p.name.toLowerCase().includes(name));
+}
+
+function addToInvoice(){
+    if(!selectedProduct) return alert("Product not found");
+    let qty = Number(invQty.value);
+    let disc = Number(invDisc.value);
+    let total = (selectedProduct.rate * qty) * (1 - disc/100);
+    invoice.push({ ...selectedProduct, qty, disc, total });
+    renderInvoice();
+}
+
+function renderInvoice(){
+    invoiceTable.innerHTML = "";
+    let gTotal = 0;
+    invoice.forEach((p,i)=>{
+        gTotal += p.total;
+        invoiceTable.innerHTML += `
+        <tr>
+            <td>${p.name}</td>
+            <td>${p.rate}</td>
+            <td>${p.qty}</td>
+            <td>${p.total}</td>
+            <td><button onclick="editInvoice(${i})">Edit</button></td>
+        </tr>`;
+    });
+    grandTotal.textContent = gTotal;
+}
+
+function editInvoice(i){
+    let newQty = prompt("New Quantity:", invoice[i].qty);
+    invoice[i].qty = Number(newQty);
+    invoice[i].total = invoice[i].rate * invoice[i].qty;
+    renderInvoice();
+}
+
+function clearInvoice(){
+    invoice = [];
+    renderInvoice();
+}
+
+function exportPDF(){
+    const blob = new Blob([document.documentElement.outerHTML], {type: "application/pdf"});
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "invoice.pdf";
+    link.click();
+}
+
+if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("service-worker.js");
+}
+</script>
+
+</body>
+</html>

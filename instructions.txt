@@ -1,0 +1,9 @@
+INSTALLATION INSTRUCTIONS (ENGLISH)
+
+1. Extract the ZIP file.
+2. Open the folder.
+3. For full features (PWA + offline), open using a local server:
+   - Use VS Code → Install "Live Server" → Right-click index.html → "Open with Live Server".
+4. Add, Edit, Delete products.
+5. Create invoice → Add items → Apply discount.
+6. Click "Export PDF" to download clean PDF (no print window).
